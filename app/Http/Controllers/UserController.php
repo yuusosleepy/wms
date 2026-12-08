@@ -4,18 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
     public function index(Request $request)
     {
         $query = User::query();
+
         if ($request->search) {
-            $query->where('name', 'like', '%' . $request->search . '%')
-                ->orWhere('email', 'like', '%' . $request->search . '%');
+            $query->where(function ($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                    ->orWhere('email', 'like', '%' . $request->search . '%');
+            });
         }
-        $users = $query->latest()->paginate(15)->withQueryString();
+
+        $users = $query->latest()
+            ->paginate(15)
+            ->withQueryString();
+
         return view('users.index', compact('users'));
     }
 
@@ -30,7 +36,7 @@ class UserController extends Controller
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:8|confirmed',
-            'role' => 'required|in:admin,petugas',
+            'role' => 'required|in:super_admin,admin_warehouse,supervisor',
             'phone' => 'nullable|string|max:20',
         ]);
 
@@ -43,7 +49,9 @@ class UserController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->route('users.index')->with('success', 'User berhasil ditambahkan.');
+        return redirect()
+            ->route('users.index')
+            ->with('success', 'User berhasil ditambahkan.');
     }
 
     public function edit(User $user)
@@ -56,7 +64,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'required|in:admin,petugas',
+            'role' => 'required|in:super_admin,admin_warehouse,supervisor',
             'phone' => 'nullable|string|max:20',
             'is_active' => 'boolean',
         ]);
@@ -69,7 +77,9 @@ class UserController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->route('users.index')->with('success', 'User berhasil diperbarui.');
+        return redirect()
+            ->route('users.index')
+            ->with('success', 'User berhasil diperbarui.');
     }
 
     public function resetPassword(Request $request, User $user)
@@ -78,16 +88,26 @@ class UserController extends Controller
             'password' => 'required|min:8|confirmed',
         ]);
 
-        $user->update(['password' => $request->password]);
+        $user->update([
+            'password' => $request->password,
+        ]);
+
         return back()->with('success', 'Password user berhasil direset.');
     }
 
     public function destroy(User $user)
     {
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'Tidak bisa menghapus akun sendiri.');
+        if ($user->id === request()->user()->id) {
+            return back()->with(
+                'error',
+                'Tidak bisa menghapus akun sendiri.'
+            );
         }
+
         $user->delete();
-        return redirect()->route('users.index')->with('success', 'User berhasil dihapus.');
+
+        return redirect()
+            ->route('users.index')
+            ->with('success', 'User berhasil dihapus.');
     }
 }

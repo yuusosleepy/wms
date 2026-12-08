@@ -7,14 +7,25 @@
 <div class="card">
     <div class="card-header">
         <span class="card-title"><i class="fas fa-file-invoice" style="color: var(--primary-light); margin-right: 8px;"></i>Laporan Stock Opname</span>
-        <button onclick="window.print()" class="btn btn-secondary btn-sm no-print"><i class="fas fa-print"></i> Print</button>
+        <div class="no-print" style="display: flex; gap: 8px;">
+            <a href="{{ route('reports.opname.export-excel', request()->query()) }}" class="btn btn-secondary btn-sm" title="Download Excel (.xlsx)">
+                <i class="fas fa-file-excel" style="color: #10b981;"></i> Export Excel
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm"><i class="fas fa-print"></i> Print</button>
+        </div>
     </div>
     <div class="card-body">
         <form method="GET" class="search-bar no-print">
+            <select name="warehouse_id" class="form-select" style="width: auto; min-width: 170px;">
+                <option value="">Semua Gudang</option>
+                @foreach($warehouses as $wh)
+                    <option value="{{ $wh->id }}" {{ request('warehouse_id') == $wh->id ? 'selected' : '' }}>{{ $wh->name }}</option>
+                @endforeach
+            </select>
             <input type="date" name="date_from" class="form-control" style="width: auto;" value="{{ request('date_from') }}">
             <input type="date" name="date_to" class="form-control" style="width: auto;" value="{{ request('date_to') }}">
             <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
-            @if(request()->hasAny(['date_from','date_to']))
+            @if(request()->hasAny(['warehouse_id','date_from','date_to']))
                 <a href="{{ route('reports.opname') }}" class="btn btn-secondary btn-sm">Reset</a>
             @endif
         </form>
@@ -25,6 +36,11 @@
                 <div>
                     <span style="font-weight: 700; color: var(--primary-light);">{{ $opname->opname_code }}</span>
                     <span style="margin-left: 12px; font-size: 13px; color: var(--text-muted);">{{ $opname->date->format('d F Y') }}</span>
+                    @if($opname->warehouse)
+                        <span style="margin-left: 10px; font-size: 12px; background: rgba(79,70,229,.2); color: #a5b4fc; padding: 2px 8px; border-radius: 6px;">
+                            {{ $opname->warehouse->name }} {{ $opname->rack ? "/ {$opname->rack->code}" : '' }}
+                        </span>
+                    @endif
                 </div>
                 <span style="font-size: 13px; color: var(--text-muted);">Petugas: {{ $opname->user->name }}</span>
             </div>

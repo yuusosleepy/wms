@@ -8,8 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Supplier extends Model
 {
     protected $fillable = [
-        'code', 'name', 'contact_person', 'phone',
-        'email', 'address', 'notes', 'is_active'
+        'code',
+        'name',
+        'contact_person',
+        'phone',
+        'email',
+        'address',
+        'notes',
+        'is_active',
     ];
 
     protected $casts = [

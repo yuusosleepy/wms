@@ -41,16 +41,12 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Satuan <span style="color: var(--danger);">*</span></label>
-                        <input type="text" name="unit" class="form-control" value="{{ old('unit', $product->unit) }}" required>
+                        @include('products._unit-select', ['selected' => $product->unit])
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Lokasi/Rak</label>
-                        <input type="text" name="location" class="form-control" value="{{ old('location', $product->location) }}">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Stok Saat Ini</label>
-                        <input type="text" class="form-control" value="{{ $product->stock }} {{ $product->unit }}" disabled style="opacity: .6;">
-                        <div class="form-hint">Stok hanya bisa diubah melalui transaksi barang masuk/keluar</div>
+                        <label class="form-label">Total Stok Saat Ini</label>
+                        <input type="text" class="form-control" value="{{ number_format($product->totalStock()) }} {{ $product->unit }}" disabled style="opacity: .7;">
+                        <div class="form-hint">Stok & posisi rak dikelola lewat Penerimaan, Transfer, Penjualan, atau Retur.</div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Stok Minimum <span style="color: var(--danger);">*</span></label>
@@ -59,6 +55,10 @@
                     <div class="form-group">
                         <label class="form-label">Harga Beli (Rp)</label>
                         <input type="number" name="price" class="form-control" value="{{ old('price', $product->price) }}" min="0" step="100">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Harga Jual Default (Rp)</label>
+                        <input type="number" name="sell_price" class="form-control" value="{{ old('sell_price', $product->sell_price) }}" min="0" step="100">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Foto Barang</label>
@@ -70,6 +70,27 @@
                         <input type="file" name="image" class="form-control" accept="image/*">
                     </div>
                 </div>
+
+                {{-- Info Lokasi Saat Ini --}}
+                @php $activeLocs = $product->stockLocations->where('quantity', '>', 0); @endphp
+                <div class="form-group">
+                    <label class="form-label">Posisi Gudang & Rak Saat Ini</label>
+                    <div style="padding: 12px 14px; background: rgba(0,0,0,.2); border: 1px solid var(--border); border-radius: 9px; font-size: 13px;">
+                        @if($activeLocs->count() > 0)
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                @foreach($activeLocs as $loc)
+                                    <span style="background: rgba(79,70,229,.15); color: #a5b4fc; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">
+                                        {{ $loc->warehouse->name ?? '-' }} ({{ $loc->rack->code ?? '-' }}): {{ $loc->quantity }} {{ $product->unit }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @else
+                            <span style="color: var(--text-muted);">Belum ada stok di rak manapun.</span>
+                        @endif
+                        <div class="form-hint" style="margin-top: 8px;">Untuk memindahkan lokasi rak/gudang, gunakan menu <a href="{{ route('mutations.create') }}" style="color: var(--primary-light);">Transfer Barang</a>.</div>
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <label class="form-label">Keterangan</label>
                     <textarea name="description" class="form-control" rows="3">{{ old('description', $product->description) }}</textarea>

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $incoming->transaction_code)
-@section('page-title', 'Detail Barang Masuk')
-@section('breadcrumb', 'Transaksi / Barang Masuk / Detail')
+@section('page-title', 'Detail Penerimaan Barang')
+@section('breadcrumb', 'Transaksi / Penerimaan Barang / Detail')
 
 @section('content')
 <div class="card">
@@ -11,12 +11,23 @@
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ $incoming->date->format('d F Y') }}</div>
         </div>
         <div style="display: flex; gap: 8px;">
-            <button onclick="window.print()" class="btn btn-secondary btn-sm no-print"><i class="fas fa-print"></i> Print</button>
-            <a href="{{ route('incoming.index') }}" class="btn btn-secondary btn-sm no-print"><i class="fas fa-arrow-left"></i></a>
+            <a href="{{ route('incoming.print', $incoming) }}" target="_blank" class="btn btn-primary btn-sm no-print">
+                <i class="fas fa-file-invoice"></i> Cetak Bukti Penerimaan (PDF)
+            </a>
+            <a href="{{ route('incoming.index') }}" class="btn btn-secondary btn-sm no-print"><i class="fas fa-arrow-left"></i> Kembali</a>
         </div>
     </div>
     <div class="card-body">
         <div class="grid-3" style="margin-bottom: 24px;">
+            <div style="padding: 16px; background: rgba(0,0,0,.2); border-radius: 10px; border: 1px solid var(--border);">
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">Gudang & Rak Tujuan</div>
+                <div style="font-weight: 600; color: #a5b4fc;">
+                    {{ $incoming->warehouse?->name ?? '-' }}
+                    @if($incoming->rack)
+                        / <span style="font-size: 12px; background: rgba(79,70,229,.15); padding: 2px 6px; border-radius: 4px;">{{ $incoming->rack->name }} ({{ $incoming->rack->code }})</span>
+                    @endif
+                </div>
+            </div>
             <div style="padding: 16px; background: rgba(0,0,0,.2); border-radius: 10px; border: 1px solid var(--border);">
                 <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">Supplier</div>
                 <div style="font-weight: 600;">{{ $incoming->supplier?->name ?? '-' }}</div>
@@ -25,11 +36,13 @@
                 <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">Petugas</div>
                 <div style="font-weight: 600;">{{ $incoming->user->name }}</div>
             </div>
-            <div style="padding: 16px; background: rgba(0,0,0,.2); border-radius: 10px; border: 1px solid var(--border);">
-                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">Keterangan</div>
-                <div style="font-weight: 600;">{{ $incoming->description ?? '-' }}</div>
-            </div>
         </div>
+
+        @if($incoming->description)
+        <div style="margin-bottom: 20px; padding: 12px 16px; background: rgba(0,0,0,.15); border-radius: 8px; font-size: 13px;">
+            <span style="color: var(--text-muted);">Keterangan: </span>{{ $incoming->description }}
+        </div>
+        @endif
 
         <div class="table-wrapper">
             <table>

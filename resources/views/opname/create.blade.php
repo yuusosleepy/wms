@@ -1,111 +1,250 @@
 @extends('layouts.app')
+
 @section('title', 'Buat Stock Opname')
 @section('page-title', 'Buat Stock Opname')
 @section('breadcrumb', 'Stok / Stock Opname / Buat Baru')
 
 @section('content')
-<div class="card">
-    <div class="card-header">
-        <span class="card-title"><i class="fas fa-clipboard-check" style="color: var(--primary-light); margin-right: 8px;"></i>Form Stock Opname</span>
-        <code style="background: rgba(79,70,229,.15); color: var(--primary-light); padding: 4px 12px; border-radius: 6px; font-size: 13px;">{{ $opnameCode }}</code>
-    </div>
-    <div class="card-body">
-        <div class="alert alert-warning">
-            <i class="fas fa-exclamation-triangle"></i>
-            <div>
-                <strong>Perhatian!</strong> Setelah opname disimpan, stok sistem akan disesuaikan mengikuti stok fisik yang Anda input.
-            </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">
+                <i class="fas fa-clipboard-check" style="color: var(--primary-light); margin-right: 8px;"></i>
+                Form Stock Opname per Gudang &amp; Rak
+            </span>
+
+            <code style="background: rgba(79,70,229,.15); color: var(--primary-light); padding: 4px 12px; border-radius: 6px; font-size: 13px;">
+                {{ $opnameCode }}
+            </code>
         </div>
 
-        <form action="{{ route('opname.store') }}" method="POST">
-            @csrf
-            <div class="grid-2" style="margin-bottom: 20px;">
-                <div class="form-group">
-                    <label class="form-label">Tanggal Opname <span style="color: var(--danger);">*</span></label>
-                    <input type="date" name="date" class="form-control" value="{{ date('Y-m-d') }}" required>
+        <div class="card-body">
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div>
+                    <strong>Perhatian!</strong>
+                    Setelah disimpan, stok sistem pada <strong>Gudang &amp; Rak yang dipilih</strong> akan disesuaikan langsung dengan stok fisik yang diinput.
                 </div>
-                <div class="form-group">
+            </div>
+
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <div>
+                        <strong>Periksa kembali input Anda.</strong>
+                        <ul style="margin: 8px 0 0 18px;">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            <form action="{{ route('opname.store') }}" method="POST">
+                @csrf
+
+                <div class="grid-3" style="margin-bottom: 16px;">
+                    <div class="form-group">
+                        <label class="form-label">Tanggal Opname <span style="color: var(--danger);">*</span></label>
+                        <input type="date" name="date" class="form-control"
+                            value="{{ old('date', date('Y-m-d')) }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Gudang yang Diopname <span style="color: var(--danger);">*</span></label>
+                        <select name="warehouse_id" id="opnameWarehouse" class="form-select" required onchange="onWarehouseChange(this.value)">
+                            <option value="">-- Pilih Gudang --</option>
+                            @foreach($warehouses as $wh)
+                                <option value="{{ $wh->id }}" {{ old('warehouse_id') == $wh->id ? 'selected' : '' }}>
+                                    {{ $wh->code }} — {{ $wh->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('warehouse_id')<div class="form-error">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Rak yang Diopname <span style="color: var(--danger);">*</span></label>
+                        <select name="rack_id" id="opnameRack" class="form-select" required onchange="refreshLocationStocks()">
+                            <option value="">-- Pilih gudang dulu --</option>
+                        </select>
+                        @error('rack_id')<div class="form-error">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
                     <label class="form-label">Keterangan</label>
-                    <input type="text" name="description" class="form-control" placeholder="Keterangan opname...">
+                    <input type="text" name="description" class="form-control"
+                        placeholder="Keterangan opname (misal: Opname Bulanan Rak A1)..."
+                        value="{{ old('description') }}">
                 </div>
-            </div>
 
-            <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-                <h3 style="font-size: 14px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em;">📦 Daftar Barang</h3>
-                <div style="font-size: 12px; color: var(--text-muted);">Input stok fisik yang dihitung di gudang</div>
-            </div>
+                <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                    <h3 style="font-size: 14px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em;">
+                        <i class="fas fa-boxes"></i> Daftar Barang
+                    </h3>
+                    <div style="font-size: 12px; color: var(--text-muted);">
+                        Stok Sistem otomatis menyesuaikan gudang &amp; rak yang dipilih
+                    </div>
+                </div>
 
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Kode</th>
-                            <th>Nama Barang</th>
-                            <th>Kategori</th>
-                            <th>Stok Sistem</th>
-                            <th>Stok Fisik <span style="color: var(--danger);">*</span></th>
-                            <th>Selisih</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($products as $i => $product)
-                        <input type="hidden" name="products[{{ $i }}][product_id]" value="{{ $product->id }}">
-                        <tr>
-                            <td style="color: var(--text-muted); font-size: 12px;">{{ $i + 1 }}</td>
-                            <td><code style="background: rgba(79,70,229,.15); color: var(--primary-light); padding: 2px 6px; border-radius: 4px; font-size: 11px;">{{ $product->code }}</code></td>
-                            <td style="font-weight: 600; font-size: 13px;">{{ $product->name }}</td>
-                            <td style="font-size: 12px; color: var(--text-muted);">{{ $product->category->name }}</td>
-                            <td>
-                                <span style="font-weight: 700; font-size: 15px;">{{ $product->stock }}</span>
-                                <span style="font-size: 11px; color: var(--text-muted);"> {{ $product->unit }}</span>
-                            </td>
-                            <td>
-                                <input type="number"
-                                    name="products[{{ $i }}][physical_stock]"
-                                    class="form-control physical-input"
-                                    data-system="{{ $product->stock }}"
-                                    data-idx="{{ $i }}"
-                                    min="0"
-                                    value="{{ $product->stock }}"
-                                    required
-                                    oninput="calcDiff({{ $i }})"
-                                    style="width: 100px;">
-                            </td>
-                            <td>
-                                <span id="diff-{{ $i }}" style="font-weight: 700; font-size: 15px; color: var(--text-muted);">0</span>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Kode</th>
+                                <th>Nama Barang</th>
+                                <th>Kategori</th>
+                                <th>Stok Sistem (Lokasi Ini)</th>
+                                <th>Stok Fisik <span style="color: var(--danger);">*</span></th>
+                                <th>Selisih</th>
+                                <th>Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($products as $i => $product)
+                                <tr data-product-id="{{ $product->id }}">
+                                    <td>{{ $i + 1 }}</td>
 
-            <div style="margin-top: 20px; display: flex; gap: 10px;">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Opname</button>
-                <a href="{{ route('opname.index') }}" class="btn btn-secondary">Batal</a>
-            </div>
-        </form>
+                                    <td>
+                                        <code style="background: rgba(79,70,229,.15); color: var(--primary-light); padding: 2px 6px; border-radius: 4px; font-size: 11px;">
+                                            {{ $product->code }}
+                                        </code>
+                                    </td>
+
+                                    <td style="font-weight: 600;">{{ $product->name }}</td>
+                                    <td>{{ $product->category->name ?? '-' }}</td>
+
+                                    <td>
+                                        <strong class="system-stock-display">0</strong>
+                                        <small style="color: var(--text-muted);">{{ $product->unit }}</small>
+                                    </td>
+
+                                    <td>
+                                        <input type="hidden"
+                                            name="products[{{ $i }}][product_id]"
+                                            value="{{ $product->id }}">
+
+                                        <input type="number"
+                                            name="products[{{ $i }}][physical_stock]"
+                                            class="form-control physical-input"
+                                            data-system="0"
+                                            min="0"
+                                            step="1"
+                                            value="{{ old('products.' . $i . '.physical_stock', 0) }}"
+                                            data-has-old="{{ old('products.' . $i . '.physical_stock') !== null ? '1' : '0' }}"
+                                            required
+                                            style="width: 100px;">
+                                    </td>
+
+                                    <td>
+                                        <strong class="difference">0</strong>
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                            name="products[{{ $i }}][notes]"
+                                            class="form-control"
+                                            placeholder="Catatan (opsional)"
+                                            value="{{ old('products.' . $i . '.notes') }}"
+                                            style="min-width: 150px;">
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 24px;">
+                                        Belum ada barang aktif yang bisa diopname.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($products->isNotEmpty())
+                    <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Simpan Opname
+                        </button>
+                        <a href="{{ route('opname.index') }}" class="btn btn-secondary">Batal</a>
+                    </div>
+                @else
+                    <div style="margin-top: 20px;">
+                        <a href="{{ route('opname.index') }}" class="btn btn-secondary">Kembali</a>
+                    </div>
+                @endif
+            </form>
+        </div>
     </div>
-</div>
 @endsection
 
 @push('scripts')
 <script>
-function calcDiff(idx) {
-    const input = document.querySelector(`[data-idx="${idx}"]`);
-    const system = parseInt(input.dataset.system) || 0;
-    const physical = parseInt(input.value) || 0;
-    const diff = physical - system;
-    const el = document.getElementById('diff-' + idx);
-    el.textContent = (diff > 0 ? '+' : '') + diff;
-    el.style.color = diff === 0 ? 'var(--text-muted)' : (diff > 0 ? 'var(--success)' : 'var(--danger)');
+const stockMap = @json($stockMap);
+const warehousesData = @json($warehouses->keyBy('id'));
+
+function onWarehouseChange(warehouseId, presetRackId = null) {
+    const rackSel = document.getElementById('opnameRack');
+    rackSel.innerHTML = '<option value="">-- Pilih Rak --</option>';
+
+    if (warehouseId && warehousesData[warehouseId] && warehousesData[warehouseId].racks) {
+        const racks = warehousesData[warehouseId].racks;
+        rackSel.innerHTML = '<option value="">-- Pilih Rak --</option>' +
+            racks.map(r => `<option value="${r.id}" ${presetRackId == r.id ? 'selected' : ''}>${r.code} — ${r.name}</option>`).join('');
+    }
+    refreshLocationStocks();
 }
-// Init all diffs
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.physical-input').forEach(el => {
-        calcDiff(parseInt(el.dataset.idx));
+
+function refreshLocationStocks() {
+    const whId = document.getElementById('opnameWarehouse').value;
+    const rackId = document.getElementById('opnameRack').value;
+
+    document.querySelectorAll('tbody tr[data-product-id]').forEach(row => {
+        const prodId = row.dataset.productId;
+        const key = `${prodId}:${whId}:${rackId}`;
+        const sysQty = (whId && rackId && stockMap[key] !== undefined) ? Number(stockMap[key]) : 0;
+
+        row.querySelector('.system-stock-display').textContent = sysQty;
+        const input = row.querySelector('.physical-input');
+        input.dataset.system = sysQty;
+        if (input.dataset.hasOld !== '1') {
+            input.value = sysQty;
+        }
+        updateDifference(input);
     });
+}
+
+function updateDifference(input) {
+    const systemStock = Number(input.dataset.system || 0);
+    const physicalStock = input.value === '' ? 0 : Number(input.value);
+    const difference = physicalStock - systemStock;
+    const row = input.closest('tr');
+    const output = row.querySelector('.difference');
+
+    output.textContent = difference > 0 ? '+' + difference : difference;
+    if (difference > 0) {
+        output.style.color = 'var(--success)';
+    } else if (difference < 0) {
+        output.style.color = 'var(--danger)';
+    } else {
+        output.style.color = 'var(--text-muted)';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.physical-input').forEach(input => {
+        input.addEventListener('input', function () {
+            input.dataset.hasOld = '1';
+            updateDifference(input);
+        });
+    });
+
+    const whSel = document.getElementById('opnameWarehouse');
+    const oldRack = "{{ old('rack_id') }}";
+    if (whSel.value) {
+        onWarehouseChange(whSel.value, oldRack);
+    }
 });
 </script>
 @endpush

@@ -9,13 +9,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class OutgoingGood extends Model
 {
     protected $fillable = [
-        'transaction_code', 'date', 'destination',
-        'receiver', 'user_id', 'description', 'status'
+        'transaction_code',
+        'date',
+        'customer_id',
+        'destination',
+        'receiver',
+        'user_id',
+        'description',
+        'status',
     ];
 
     protected $casts = [
         'date' => 'date',
     ];
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
 
     public function user(): BelongsTo
     {
@@ -24,6 +35,9 @@ class OutgoingGood extends Model
 
     public function details(): HasMany
     {
-        return $this->hasMany(OutgoingDetail::class, 'outgoing_id');
+        return $this->hasMany(
+            OutgoingDetail::class,
+            'outgoing_id'
+        );
     }
 }

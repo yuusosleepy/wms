@@ -25,14 +25,24 @@ class User extends Authenticatable
         ];
     }
 
-    public function isAdmin(): bool
+    public function isSuperAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === 'super_admin';
     }
 
-    public function isPetugas(): bool
+    public function isAdminWarehouse(): bool
     {
-        return $this->role === 'petugas';
+        return $this->role === 'admin_warehouse';
+    }
+
+    public function isSupervisor(): bool
+    {
+        return $this->role === 'supervisor';
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin_warehouse']);
     }
 
     public function incomingGoods()

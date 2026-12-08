@@ -13,6 +13,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
+
         return view('auth.login');
     }
 
@@ -23,22 +24,33 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        $credentials['is_active'] = true;
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang, ' . Auth::user()->name . '!');
+
+            return redirect()
+                ->intended(route('dashboard'))
+                ->with('success', 'Selamat datang, ' . Auth::user()->name . '!');
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password salah.',
-        ])->onlyInput('email');
+        return back()
+            ->withErrors([
+                'email' => 'Email atau password salah atau akun tidak aktif.',
+            ])
+            ->onlyInput('email');
     }
 
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('login')->with('success', 'Berhasil logout.');
+
+        return redirect()
+            ->route('login')
+            ->with('success', 'Berhasil logout.');
     }
 
     public function showChangePassword()

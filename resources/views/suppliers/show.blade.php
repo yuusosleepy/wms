@@ -9,7 +9,9 @@
         <div class="card-header">
             <span class="card-title"><i class="fas fa-info-circle" style="color: var(--primary-light); margin-right: 8px;"></i>Informasi Supplier</span>
             <div style="display: flex; gap: 6px;">
-                <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i> Edit</a>
+                @if (auth()->user()->isAdmin())
+                    <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i> Edit</a>
+                @endif
                 <a href="{{ route('suppliers.index') }}" class="btn btn-sm btn-secondary"><i class="fas fa-arrow-left"></i></a>
             </div>
         </div>
