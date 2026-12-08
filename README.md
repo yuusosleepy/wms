@@ -1,11 +1,11 @@
-Account Super Admin:
-email: [superadmin@wms.com]
-password: [admin123]
+Account Super Admin:<br>
+email: [superadmin@wms.com]<br>
+password: [admin123]<br>
 <br>
-Account Admin Warehouse:
-email: [warehouse@wms.com]
-password: [warehouse123]
+Account Admin Warehouse:<br>
+email: [warehouse@wms.com]<br>
+password: [warehouse123]<br>
 <br>
-Account Supervisor:
-email: [supervisor@wms.com]
+Account Supervisor:<br>
+email: [supervisor@wms.com]<br>
 password: [supervisor123]
