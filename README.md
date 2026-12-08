@@ -15,7 +15,7 @@ Aplikasi berbasis web yang dibangun menggunakan **Laravel** untuk mengelola oper
 
 1. **Clone repository ini:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/yuusosleepy/wms
    cd wms
    ```
 
